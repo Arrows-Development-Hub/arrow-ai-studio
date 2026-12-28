@@ -2006,6 +2006,9 @@
       } catch {
         _sqliteHydrated = true;
       }
+      els.providerSelect.value = state.provider;
+      els.systemPrompt.value = state.systemPrompt;
+      els.kaggleUrl.value = state.kaggleUrl;
       renderChatList();
       syncProviderPanels();
       syncAppModeUI();
@@ -2410,6 +2413,9 @@
     }
 
     function syncProviderPanels() {
+      if (els.providerSelect.value !== state.provider) {
+        els.providerSelect.value = state.provider;
+      }
       els.kaggleConfig.classList.toggle("hidden", state.provider !== "kaggle");
       els.geminiConfig.classList.toggle("hidden", state.provider !== "gemini");
       const isOai = isOpenAIProvider();
