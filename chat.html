@@ -1886,6 +1886,7 @@
 
     let _dbSaveTimer = null;
     let _sqliteHydrated = false;
+    let _envKeysMigrated = false;
     let envKeyStatus = { keys: {}, counts: {} };
 
     function _sanitizeStateForPersist() {
@@ -1910,8 +1911,9 @@
 
     function saveState(opts = {}) {
       const clean = _sanitizeStateForPersist();
+      const forLocal = _envKeysMigrated ? clean : state;
       try {
-        localStorage.setItem("arrow_ai_studio_v1", JSON.stringify(clean));
+        localStorage.setItem("arrow_ai_studio_v1", JSON.stringify(forLocal));
       } catch (err) {
         console.warn("localStorage save failed:", err);
         setStatus("warn", "Browser storage full; saved in SQLite");
@@ -1962,6 +1964,7 @@
           const data = await safeReadJson(res);
           if (res.ok && data.ok) {
             _applyEnvKeyStatus(data);
+            _envKeysMigrated = true;
             state.geminiKey = "";
             Object.values(state.openaiConfigs || {}).forEach((c) => {
               if (c && typeof c === "object") c.apiKey = "";
@@ -1972,6 +1975,7 @@
           }
         } catch {}
       } else {
+        _envKeysMigrated = true;
         await refreshEnvKeyStatus();
       }
 
@@ -2428,7 +2432,10 @@
     function renderChatList() {
       const isBoard = state.appMode === "board";
       els.newChatBtn.textContent = isBoard ? "+ New Board" : "+ New Chat";
-      const items = isBoard ? state.boards : state.chats;
+      const allItems = isBoard ? state.boards : state.chats;
+      const items = isBoard
+        ? allItems
+        : allItems.filter((c) => (Array.isArray(c.messages) && c.messages.length > 0) || isChatRunning(c.id));
       const activeId = isBoard ? getActiveBoard().id : getActiveChat().id;
 
       els.chatList.innerHTML = "";
