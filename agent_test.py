@@ -23,7 +23,7 @@ import zipfile
 import zlib
 import requests
 
-WORKSPACE = Path(__file__).resolve().parent
+WORKSPACE = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 MUTATING_TOOLS = {"write_file", "edit_file", "run_command", "manage_task"}
 NET_TOOLS = {"web_search", "web_fetch"}

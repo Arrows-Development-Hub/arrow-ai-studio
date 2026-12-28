@@ -409,10 +409,13 @@ def start_bridge(body: dict) -> dict:
         "ngrokToken": ngrok_token,
     })
 
+    base_cmd = (
+        [sys.executable, "--run-mcp-bridge"]
+        if getattr(sys, "frozen", False)
+        else [sys.executable, "-u", str(Path(__file__).with_name("mcp_bridge.py"))]
+    )
     cmd = [
-        sys.executable,
-        "-u",
-        str(Path(__file__).with_name("mcp_bridge.py")),
+        *base_cmd,
         "--port",
         str(mcp_port),
         "--folder",

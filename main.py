@@ -15,6 +15,14 @@ def _missing_packages() -> list[str]:
 
 
 def main() -> int:
+    if "--run-mcp-bridge" in sys.argv[1:]:
+        idx = sys.argv.index("--run-mcp-bridge")
+        sys.argv = [sys.argv[0], *sys.argv[idx + 1 :]]
+        import mcp_bridge
+
+        mcp_bridge.main()
+        return 0
+
     if not getattr(sys, "frozen", False):
         missing = _missing_packages()
         if missing:
