@@ -26,14 +26,20 @@ Run structured sequential discussions between **2–4 different models** (Gemini
 
 ## Architecture & Security
 
+### Web MCP Bridge Flow
 ```mermaid
 flowchart LR
-    Web["Gemini Web / Claude Web"] -- "HTTPS (ngrok / Cloudflare) + OAuth 2.1 + PIN" --> MCP["mcp_bridge.py"]
+    Web["Gemini / Claude / ChatGPT Web"] -- "HTTPS (ngrok / Cloudflare) + OAuth 2.1 + PIN" --> MCP["mcp_bridge.py"]
+    MCP --> Sandbox["Selected Safe Folder"]
+```
+
+### Local Studio Flow
+```mermaid
+flowchart LR
     Browser["Local Browser UI (127.0.0.1:8000)"] -- "Same-Origin API" --> Server["chat_server.py"]
     Server --> DB["SQLite (arrow_studio.db)"]
     Server --> ENV[".env (API Keys)"]
     Server --> LOG["logs/arrow_studio.log (Redacted)"]
-    MCP --> Sandbox["Selected Safe Folder"]
 ```
 
 - **Chats & Boards:** stored locally in **SQLite (`arrow_studio.db`)** — no 5 MB `localStorage` limit, auto-migrated from legacy `localStorage`
@@ -54,10 +60,10 @@ flowchart LR
 git clone https://github.com/SHAYAK-ARROW/arrow-ai-studio.git
 cd arrow-ai-studio
 pip install -r requirements.txt
-python launch.py
+python main.py
 ```
 
-On Windows, you can also double-click **`launch.py`** directly. On macOS/Linux, run `python3 launch.py`.
+On Windows, you can also double-click **`main.py`** directly. On macOS/Linux, run `python3 main.py`.
 
 Standalone Web MCP Bridge dashboard (optional):
 ```bash
