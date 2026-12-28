@@ -46,7 +46,7 @@ flowchart LR
 ## Quick Start
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/SHAYAK-ARROW/arrow-ai-studio.git
 cd arrow-ai-studio
 pip install -r requirements.txt
 python -u chat_server.py --open
