@@ -49,6 +49,16 @@ flowchart LR
 
 > **Security Warning:** Only select a dedicated project/sandbox folder — never your OS root, home directory, or folders with secrets. Enabling **Allow Console (`run_command`)** allows real local command execution inside that folder. Never share your MCP Server URL or 6-digit PIN, and click **Stop Bridge** when done.
 
+## Download (Pre-built Binaries)
+
+Download the latest single-file build for your OS from **[GitHub Releases](https://github.com/SHAYAK-ARROW/arrow-ai-studio/releases/latest)**:
+
+- **Windows:** [arrow-ai-studio-windows.exe](https://github.com/SHAYAK-ARROW/arrow-ai-studio/releases/latest/download/arrow-ai-studio-windows.exe)
+- **Linux:** [arrow-ai-studio-linux](https://github.com/SHAYAK-ARROW/arrow-ai-studio/releases/latest/download/arrow-ai-studio-linux) (`chmod +x arrow-ai-studio-linux && ./arrow-ai-studio-linux`)
+- **macOS:** [arrow-ai-studio-macos](https://github.com/SHAYAK-ARROW/arrow-ai-studio/releases/latest/download/arrow-ai-studio-macos) (`chmod +x arrow-ai-studio-macos && ./arrow-ai-studio-macos`)
+
+> **Note:** Binaries are built automatically via GitHub Actions and are unsigned, so Windows Defender / macOS Gatekeeper may show a warning on first launch. You can always run from source below.
+
 ## Requirements
 - **Python 3.10+** (works on **Windows, macOS, and Linux**)
 - Packages in `requirements.txt` (`requests`, `mcp`, `pydantic`, `starlette`, `uvicorn`)
