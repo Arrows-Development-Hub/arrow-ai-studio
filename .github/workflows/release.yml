@@ -1,0 +1,90 @@
+name: Release Builds
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.os_label }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: windows-latest
+            os_label: windows
+            sep: ";"
+            src_name: arrow-ai-studio.exe
+            asset_name: arrow-ai-studio-windows.exe
+          - runner: ubuntu-latest
+            os_label: linux
+            sep: ":"
+            src_name: arrow-ai-studio
+            asset_name: arrow-ai-studio-linux
+          - runner: macos-latest
+            os_label: macos
+            sep: ":"
+            src_name: arrow-ai-studio
+            asset_name: arrow-ai-studio-macos
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Build single-file executable
+        run: >
+          pyinstaller --onefile --clean --name arrow-ai-studio
+          --add-data "chat.html${{ matrix.sep }}."
+          --add-data "llms.txt${{ matrix.sep }}."
+          --hidden-import chat_server
+          --hidden-import agent_test
+          --hidden-import mcp_bridge
+          --hidden-import web_mcp_app
+          --hidden-import browser_mcp_helper
+          --collect-submodules mcp
+          main.py
+
+      - name: Rename artifact
+        shell: bash
+        run: |
+          mv "dist/${{ matrix.src_name }}" "dist/${{ matrix.asset_name }}"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset_name }}
+          path: dist/${{ matrix.asset_name }}
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release_assets
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-release@v2
+        with:
+          files: release_assets/*
+          generate_release_notes: true

@@ -21,10 +21,12 @@ import web_mcp_app
 
 atexit.register(web_mcp_app.stop_bridge)
 
-HTML_PATH = Path(__file__).with_name("chat.html")
-DB_PATH = Path(__file__).with_name("arrow_studio.db")
-ENV_PATH = Path(__file__).with_name(".env")
-LOG_DIR = Path(__file__).with_name("logs")
+_RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+_APP_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+HTML_PATH = _RESOURCE_DIR / "chat.html"
+DB_PATH = _APP_DIR / "arrow_studio.db"
+ENV_PATH = _APP_DIR / ".env"
+LOG_DIR = _APP_DIR / "logs"
 LOG_FILE = LOG_DIR / "arrow_studio.log"
 PORT = 8000
 DB_LOCK = threading.Lock()
@@ -1281,7 +1283,7 @@ class ChatProxyHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, "logFile": LOG_FILE.name, "content": read_recent_logs(lines_n)})
             return
         if path == "/llms.txt":
-            llms_path = Path(__file__).with_name("llms.txt")
+            llms_path = _RESOURCE_DIR / "llms.txt"
             if not llms_path.is_file():
                 self.send_error(404)
                 return
@@ -1557,11 +1559,11 @@ class ChatProxyHandler(BaseHTTPRequestHandler):
             self._send_json(http_code, {"ok": False, "error": err_msg, "errorType": err_type, "statusCode": http_code})
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Arrow AI Studio Server")
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--open", action="store_true", help="Open Arrow AI Studio in default browser")
-    cli_args = parser.parse_args()
+    cli_args = parser.parse_args(argv)
     url = f"http://127.0.0.1:{cli_args.port}"
     already_up = False
     try:
@@ -1574,7 +1576,7 @@ if __name__ == "__main__":
         print(f"Arrow AI Studio already running at {url}")
         if cli_args.open:
             webbrowser.open(url)
-        sys.exit(0)
+        return 0
 
     try:
         srv = ThreadingHTTPServer(("127.0.0.1", cli_args.port), ChatProxyHandler)
@@ -1582,9 +1584,17 @@ if __name__ == "__main__":
         print(f"Port {cli_args.port} busy: {exc}")
         if cli_args.open:
             webbrowser.open(url)
-        sys.exit(0)
+        return 0
     print(f"Chat UI running at {url} (logs: {LOG_FILE})", flush=True)
     LOG.info("Arrow AI Studio server started at %s", url)
     if cli_args.open:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
-    srv.serve_forever()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

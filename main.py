@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
 """Cross-platform launcher for Arrow AI Studio (Windows, macOS, Linux).
 
-Double-click on Windows or run `python launch.py` / `python3 launch.py` anywhere.
+Double-click on Windows, run `python main.py` / `python3 main.py`, or run the compiled binary.
 """
 
 import importlib.util
-import subprocess
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
-SERVER = ROOT / "chat_server.py"
 REQUIRED = ("requests", "mcp", "pydantic", "starlette", "uvicorn")
 
 
@@ -19,19 +15,21 @@ def _missing_packages() -> list[str]:
 
 
 def main() -> int:
-    missing = _missing_packages()
-    if missing:
-        print(f"Missing packages: {', '.join(missing)}")
-        print("Install them with: pip install -r requirements.txt")
-        if sys.stdin and sys.stdin.isatty():
-            input("Press Enter to exit...")
-        return 1
+    if not getattr(sys, "frozen", False):
+        missing = _missing_packages()
+        if missing:
+            print(f"Missing packages: {', '.join(missing)}")
+            print("Install them with: pip install -r requirements.txt")
+            if sys.stdin and sys.stdin.isatty():
+                input("Press Enter to exit...")
+            return 1
 
-    cmd = [sys.executable, "-u", str(SERVER), "--open", *sys.argv[1:]]
-    try:
-        return subprocess.call(cmd, cwd=str(ROOT))
-    except KeyboardInterrupt:
-        return 0
+    import chat_server
+
+    args = sys.argv[1:]
+    if "--open" not in args:
+        args = ["--open", *args]
+    return chat_server.main(args)
 
 
 if __name__ == "__main__":
