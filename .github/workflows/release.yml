@@ -48,17 +48,18 @@ jobs:
           pip install -r requirements.txt pyinstaller
 
       - name: Build single-file executable
-        run: >
-          pyinstaller --onefile --clean --name arrow-ai-studio
-          --add-data "chat.html${{ matrix.sep }}."
-          --add-data "llms.txt${{ matrix.sep }}."
-          --hidden-import chat_server
-          --hidden-import agent_test
-          --hidden-import mcp_bridge
-          --hidden-import web_mcp_app
-          --hidden-import browser_mcp_helper
-          --collect-submodules mcp
-          main.py
+        shell: bash
+        run: |
+          pyinstaller --onefile --clean --name arrow-ai-studio \
+            --add-data "chat.html${{ matrix.sep }}." \
+            --add-data "llms.txt${{ matrix.sep }}." \
+            --hidden-import chat_server \
+            --hidden-import agent_test \
+            --hidden-import mcp_bridge \
+            --hidden-import web_mcp_app \
+            --hidden-import browser_mcp_helper \
+            --collect-submodules mcp \
+            main.py
 
       - name: Rename artifact
         shell: bash
@@ -84,7 +85,7 @@ jobs:
           merge-multiple: true
 
       - name: Create GitHub Release
-        uses: softprops/action-release@v2
+        uses: softprops/action-gh-release@v2
         with:
           files: release_assets/*
           generate_release_notes: true
