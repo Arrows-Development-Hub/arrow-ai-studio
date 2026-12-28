@@ -80,6 +80,17 @@ Standalone Web MCP Bridge dashboard (optional):
 python -u web_mcp_app.py --open
 ```
 
+### Android (Termux — Experimental)
+```bash
+pkg update -y && pkg install -y python git clang rust build-essential libffi openssl
+git clone https://github.com/SHAYAK-ARROW/arrow-ai-studio.git
+cd arrow-ai-studio
+pip install --upgrade pip setuptools wheel
+pip install -r requirements.txt
+python main.py
+```
+> **Note:** On Termux, compiling `pydantic-core` with Rust takes **5–15 minutes** and may appear paused while building—do not close the terminal. Run `termux-setup-storage` once if you want access to phone storage. If you only need **1:1 Chat** and **Open Board** without MCP, you can skip `pydantic` and run `python chat_server.py` directly after installing `requests`.
+
 ### Optional: Permanent MCP URL with ngrok (Free)
 1. Create a free account at [ngrok.com](https://dashboard.ngrok.com/) and copy your **Authtoken**.
 2. Claim 1 free **Static Domain** under *Domains*.
