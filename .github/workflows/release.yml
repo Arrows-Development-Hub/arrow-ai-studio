@@ -58,7 +58,12 @@ jobs:
             --hidden-import mcp_bridge \
             --hidden-import web_mcp_app \
             --hidden-import browser_mcp_helper \
-            --collect-submodules mcp \
+            --hidden-import mcp.server.fastmcp \
+            --hidden-import mcp.server.auth.provider \
+            --hidden-import mcp.server.auth.settings \
+            --hidden-import mcp.server.transport_security \
+            --hidden-import mcp.shared.auth \
+            --hidden-import mcp.types \
             main.py
 
       - name: Rename artifact
