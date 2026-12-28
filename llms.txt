@@ -1,0 +1,40 @@
+# Arrow AI Studio
+
+> Local-first AI power tool combining a **PC ↔ Gemini Web / Claude Web MCP Bridge**, a **Multi-Model Open Board**, and a **1:1 Streaming Chat Studio**.
+
+## Primary Modes
+- **Web MCP (`mcp_bridge.py`, `web_mcp_app.py`)**: Gives MCP-compatible web clients (Gemini Web, Claude Web, ChatGPT Connectors, etc.) **scoped access only to a user-selected Safe Folder** on your PC over HTTPS with OAuth 2.1 + 6-digit Approval PIN protection. Supports permanent static ngrok domains (recommended), Cloudflare Quick Tunnels, Pinggy SSH, or localhost testing.
+- **Open Board (`chat.html`)**: Sequential multi-model discussion (2–4 models across Gemini, Groq, OpenRouter, Hugging Face, Custom OpenAI, Kaggle/Ollama) with `@ModelName` targeting, blind mode, auto-stop, and optional workspace tools.
+- **1:1 Chat (`chat.html`, `chat_server.py`)**: SSE streaming chat, multi-API-key rotation with `Retry-After` backoff, per-chat parallel generation, background tasks (`/bg <prompt>`), edit & resend, retry, continue on `MAX_TOKENS`, smart auto-scroll, and in-UI redacted server log viewer.
+
+## Architecture & Security
+- **Chat Storage**: Local SQLite (`arrow_studio.db`) with automatic migration from legacy browser `localStorage`.
+- **API Keys**: Stored server-side in `.env` (auto-migrated from `localStorage`, never returned in plaintext to the frontend or stored in SQLite).
+- **CSRF / Origin Protection**: Loopback `Origin` validation on all `/proxy/*` (`chat_server.py`) and `/api/*` (`web_mcp_app.py`) endpoints.
+- **Logs**: Rotating file log (`logs/arrow_studio.log`) with automatic secret redaction in `GET /proxy/logs`.
+
+## Security Warning
+- Web MCP exposes your **selected Safe Folder** (not your whole PC, unless you pick a broad folder) to external AI web clients over an HTTPS tunnel.
+- Never select your OS drive, `C:\Users`, or folders containing passwords/keys.
+- Enabling **Allow Console (`run_command`)** lets the connected AI run real local scripts/commands inside that folder — use a dedicated empty/project folder, never share your MCP URL or 6-digit PIN, and click **Stop Bridge** when finished.
+
+## Key Files
+- `chat_server.py`: Main HTTP proxy, SSE streaming, SQLite storage, `.env` key manager, background task queue, and log viewer API.
+- `chat.html`: Single-file frontend UI (`Web MCP`, `Open Board`, `1:1 Chat`).
+- `mcp_bridge.py`: OAuth 2.1 + PIN protected FastMCP server for Gemini Web / Claude Web.
+- `web_mcp_app.py`: Standalone Web MCP control app (auto free port selection, token masking, origin guard).
+- `agent_test.py`: Sandboxed workspace tool runner and Gemini step client.
+- `browser_mcp_helper.py`: Optional isolated Playwright browser tools for Web MCP.
+
+## Quick Start
+```bash
+pip install -r requirements.txt
+python -u chat_server.py --open
+```
+
+## Optional Setup
+- **Permanent ngrok URL (Free)**: Create a free account at `https://dashboard.ngrok.com/`, copy your Authtoken, claim 1 free Static Domain under *Domains*, paste both in the **Web MCP** tab, and click **Start Bridge**.
+- **Optional Playwright Browser Tools**: `pip install playwright && playwright install chromium`.
+
+## License
+MIT (`LICENSE`)

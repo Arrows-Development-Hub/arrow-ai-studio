@@ -1,0 +1,24 @@
+# Local secrets, OAuth credentials & bridge runtime state (NEVER commit!)
+.mcp_bridge_auth.json
+.mcp_bridge_settings.json
+.mcp_bridge_tokens.json
+_mcp_bridge_state.json
+.env
+.env.*
+arrow_studio.db
+arrow_studio.db-wal
+arrow_studio.db-shm
+logs/
+sandbox/
+
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# OS / Editor junk
+.DS_Store
+Thumbs.db
+.vscode/
