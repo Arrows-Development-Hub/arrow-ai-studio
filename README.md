@@ -54,8 +54,10 @@ flowchart LR
 git clone https://github.com/SHAYAK-ARROW/arrow-ai-studio.git
 cd arrow-ai-studio
 pip install -r requirements.txt
-python -u chat_server.py --open
+python launch.py
 ```
+
+On Windows, you can also double-click **`launch.py`** directly. On macOS/Linux, run `python3 launch.py`.
 
 Standalone Web MCP Bridge dashboard (optional):
 ```bash

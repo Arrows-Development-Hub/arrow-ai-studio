@@ -33,8 +33,10 @@
 ## Quick Start
 ```bash
 pip install -r requirements.txt
-python -u chat_server.py --open
+python launch.py
 ```
+
+(Cross-platform launcher: double-click `launch.py` on Windows, or run `python3 launch.py` on macOS/Linux.)
 
 Standalone Web MCP Bridge dashboard (optional):
 ```bash
