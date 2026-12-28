@@ -43,6 +43,11 @@ flowchart LR
 
 > **Security Warning:** Only select a dedicated project/sandbox folder — never your OS root, home directory, or folders with secrets. Enabling **Allow Console (`run_command`)** allows real local command execution inside that folder. Never share your MCP Server URL or 6-digit PIN, and click **Stop Bridge** when done.
 
+## Requirements
+- **Python 3.10+** (works on **Windows, macOS, and Linux**)
+- Packages in `requirements.txt` (`requests`, `mcp`, `pydantic`, `starlette`, `uvicorn`)
+- Optional: `playwright` for Web MCP browser automation
+
 ## Quick Start
 
 ```bash
@@ -52,7 +57,10 @@ pip install -r requirements.txt
 python -u chat_server.py --open
 ```
 
-On Windows, you can also double-click **`start_arrow_studio.bat`**.
+Standalone Web MCP Bridge dashboard (optional):
+```bash
+python -u web_mcp_app.py --open
+```
 
 ### Optional: Permanent MCP URL with ngrok (Free)
 1. Create a free account at [ngrok.com](https://dashboard.ngrok.com/) and copy your **Authtoken**.

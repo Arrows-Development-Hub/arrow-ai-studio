@@ -26,10 +26,19 @@
 - `agent_test.py`: Sandboxed workspace tool runner and Gemini step client.
 - `browser_mcp_helper.py`: Optional isolated Playwright browser tools for Web MCP.
 
+## Requirements
+- Python 3.10+ (cross-platform: Windows, macOS, Linux)
+- Dependencies listed in `requirements.txt`
+
 ## Quick Start
 ```bash
 pip install -r requirements.txt
 python -u chat_server.py --open
+```
+
+Standalone Web MCP Bridge dashboard (optional):
+```bash
+python -u web_mcp_app.py --open
 ```
 
 ## Optional Setup
