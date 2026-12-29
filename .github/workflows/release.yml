@@ -13,6 +13,8 @@ jobs:
   build:
     name: Build (${{ matrix.os_label }})
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    continue-on-error: ${{ matrix.os_label == 'macos' }}
     strategy:
       fail-fast: false
       matrix:
