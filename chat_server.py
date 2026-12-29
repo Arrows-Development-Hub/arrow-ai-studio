@@ -29,7 +29,7 @@ ENV_PATH = _APP_DIR / ".env"
 LOG_DIR = _APP_DIR / "logs"
 LOG_FILE = LOG_DIR / "arrow_studio.log"
 PORT = 8000
-APP_VERSION = "1.0.7"
+APP_VERSION = "1.0.8"
 DB_LOCK = threading.Lock()
 ENV_LOCK = threading.Lock()
 
@@ -1261,6 +1261,18 @@ class ChatProxyHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
         if path == "/favicon.ico":
+            ico_path = _RESOURCE_DIR / "arrow_ai_studio.ico"
+            if not ico_path.is_file():
+                ico_path = _RESOURCE_DIR / "installer" / "arrow_ai_studio.ico"
+            if ico_path.is_file():
+                data = ico_path.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/x-icon")
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
             self.send_response(204)
             self.end_headers()
             return

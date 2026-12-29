@@ -55,11 +55,23 @@ jobs:
           ICON_ARGS=()
           if [ "${{ matrix.os_label }}" = "windows" ] && [ -f "installer/arrow_ai_studio.ico" ]; then
             ICON_ARGS=(--icon "installer/arrow_ai_studio.ico")
+          elif [ "${{ matrix.os_label }}" = "macos" ] && [ -f "installer/arrow_ai_studio.png" ]; then
+            mkdir -p build/arrow_ai_studio.iconset
+            for sz in 16 32 128 256 512; do
+              sips -z $sz $sz installer/arrow_ai_studio.png --out "build/arrow_ai_studio.iconset/icon_${sz}x${sz}.png" >/dev/null
+            done
+            for sz in 16 32 128 256; do
+              d=$((sz * 2))
+              sips -z $d $d installer/arrow_ai_studio.png --out "build/arrow_ai_studio.iconset/icon_${sz}x${sz}@2x.png" >/dev/null
+            done
+            iconutil -c icns build/arrow_ai_studio.iconset -o build/arrow_ai_studio.icns
+            ICON_ARGS=(--icon "build/arrow_ai_studio.icns")
           fi
           pyinstaller --onefile --clean --name arrow-ai-studio \
             "${ICON_ARGS[@]}" \
             --add-data "chat.html${{ matrix.sep }}." \
             --add-data "llms.txt${{ matrix.sep }}." \
+            --add-data "installer/arrow_ai_studio.ico${{ matrix.sep }}." \
             --hidden-import chat_server \
             --hidden-import agent_test \
             --hidden-import mcp_bridge \
@@ -107,11 +119,13 @@ jobs:
         shell: bash
         run: |
           VER="${GITHUB_REF_NAME#v}"
-          if [[ ! "$VER" =~ ^[0-9] ]]; then VER="1.0.6"; fi
+          if [[ ! "$VER" =~ ^[0-9] ]]; then VER="1.0.8"; fi
           PKG="build_deb/arrow-ai-studio_${VER}_amd64"
-          mkdir -p "$PKG/DEBIAN" "$PKG/usr/local/bin" "$PKG/usr/share/applications"
+          mkdir -p "$PKG/DEBIAN" "$PKG/usr/local/bin" "$PKG/usr/share/applications" "$PKG/usr/share/pixmaps"
           cp "dist/arrow-ai-studio-linux" "$PKG/usr/local/bin/arrow-ai-studio"
           chmod 755 "$PKG/usr/local/bin/arrow-ai-studio"
+          cp "installer/arrow_ai_studio.png" "$PKG/usr/share/pixmaps/arrow-ai-studio.png"
+          chmod 644 "$PKG/usr/share/pixmaps/arrow-ai-studio.png"
           cat > "$PKG/DEBIAN/control" <<EOF
           Package: arrow-ai-studio
           Version: ${VER}
@@ -127,6 +141,7 @@ jobs:
           Name=Arrow AI Studio
           Comment=Local-first AI Studio & Web MCP Bridge
           Exec=/usr/local/bin/arrow-ai-studio
+          Icon=arrow-ai-studio
           Terminal=true
           Categories=Development;Utility;
           EOF
