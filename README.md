@@ -2,6 +2,14 @@
 
 A local-first AI power tool combining a **PC ↔ Gemini Web / Claude Web MCP Bridge**, a **Multi-Model Open Board**, and a **1:1 Streaming Chat Studio** — built with minimal Python dependencies and strong local security defaults.
 
+## Screenshots
+
+| Web MCP Bridge | Open Board |
+| --- | --- |
+| ![Web MCP Bridge](docs/screenshots/web-mcp.png) | ![Open Board](docs/screenshots/open-board.png) |
+
+![1:1 Streaming Chat](docs/screenshots/chat-ui.png)
+
 ## Key Features
 
 ### 1. Web MCP Bridge (`Web MCP` tab — Default)
