@@ -61,6 +61,8 @@ Download the latest single-file build for your OS from **[GitHub Releases](https
 
 > **Data Location (Pre-built Binaries):** Your chats (`arrow_studio.db`), API keys (`.env`), and logs are stored in your OS App Data folder (`%LOCALAPPDATA%\ArrowAIStudio\` on Windows, `~/Library/Application Support/ArrowAIStudio/` on macOS, `~/.local/share/arrow-ai-studio/` on Linux), so updates preserve your data and nothing is dumped into `Downloads/`.
 
+> **Troubleshooting (`Client ID not found`):** If you switch between running from source (`python main.py`) and a pre-built binary (or change tool permissions) and Gemini/Claude shows `Client ID ... not found`, **disconnect/remove the old connector** in your AI client's Connectors settings and reconnect using the current **Client ID & Secret** shown in Step 3.
+
 > **Note:** Binaries are built automatically via GitHub Actions and are unsigned, so Windows Defender / macOS Gatekeeper may show a warning on first launch. You can always run from source below.
 
 ## Requirements
