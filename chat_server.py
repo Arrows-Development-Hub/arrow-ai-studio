@@ -29,7 +29,7 @@ ENV_PATH = _APP_DIR / ".env"
 LOG_DIR = _APP_DIR / "logs"
 LOG_FILE = LOG_DIR / "arrow_studio.log"
 PORT = 8000
-APP_VERSION = "1.0.5"
+APP_VERSION = "1.0.6"
 DB_LOCK = threading.Lock()
 ENV_LOCK = threading.Lock()
 

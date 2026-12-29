@@ -97,6 +97,44 @@ jobs:
           name: ArrowAIStudio-Setup.exe
           path: dist/ArrowAIStudio-Setup.exe
 
+      - name: Build Linux .deb package
+        if: matrix.os_label == 'linux'
+        shell: bash
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          if [[ ! "$VER" =~ ^[0-9] ]]; then VER="1.0.6"; fi
+          PKG="build_deb/arrow-ai-studio_${VER}_amd64"
+          mkdir -p "$PKG/DEBIAN" "$PKG/usr/local/bin" "$PKG/usr/share/applications"
+          cp "dist/arrow-ai-studio-linux" "$PKG/usr/local/bin/arrow-ai-studio"
+          chmod 755 "$PKG/usr/local/bin/arrow-ai-studio"
+          cat > "$PKG/DEBIAN/control" <<EOF
+          Package: arrow-ai-studio
+          Version: ${VER}
+          Section: utils
+          Priority: optional
+          Architecture: amd64
+          Maintainer: Arrow's Development Hub
+          Description: Local-first AI Studio with Web MCP Bridge, Open Board, and 1:1 Chat
+          EOF
+          cat > "$PKG/usr/share/applications/arrow-ai-studio.desktop" <<EOF
+          [Desktop Entry]
+          Type=Application
+          Name=Arrow AI Studio
+          Comment=Local-first AI Studio & Web MCP Bridge
+          Exec=/usr/local/bin/arrow-ai-studio
+          Terminal=true
+          Categories=Development;Utility;
+          EOF
+          chmod 644 "$PKG/usr/share/applications/arrow-ai-studio.desktop"
+          dpkg-deb --build "$PKG" "dist/arrow-ai-studio-linux.deb"
+
+      - name: Upload Linux .deb artifact
+        if: matrix.os_label == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: arrow-ai-studio-linux.deb
+          path: dist/arrow-ai-studio-linux.deb
+
   release:
     name: Publish GitHub Release
     needs: build
