@@ -5160,6 +5160,7 @@
 
     function renderMcpBridgeState(data) {
       const sv = data?.savedSettings || {};
+      const running = Boolean(data?.running);
       let dirty = false;
       if (!state.mcpNgrokDomain && sv.ngrokDomain) {
         state.mcpNgrokDomain = sv.ngrokDomain;
@@ -5209,10 +5210,13 @@
         dirty = true;
       }
 
+      if (!state.safeFolder && sv.folder) {
+        state.safeFolder = sv.folder;
+        dirty = true;
+      }
       if (!els.mcpBridgeFolderInput.value.trim()) {
         els.mcpBridgeFolderInput.value = (state.safeFolder || "").trim() || (data?.folder || "./sandbox");
       }
-      const running = Boolean(data?.running);
       if (running && data.tunnelType === "ngrok") {
         state.mcpNgrokReady = true;
         state.mcpTunnelMode = "ngrok";
@@ -5292,6 +5296,15 @@
     bindMcpCopy(els.copyMcpCidBtn, els.mcpBridgeClientIdVal);
     bindMcpCopy(els.copyMcpSecBtn, els.mcpBridgeSecretVal);
 
+    els.mcpBridgeFolderInput.oninput = () => {
+      state.safeFolder = els.mcpBridgeFolderInput.value.trim();
+      saveState();
+    };
+    els.mcpBridgeFolderInput.onchange = () => {
+      state.safeFolder = els.mcpBridgeFolderInput.value.trim();
+      saveState({ immediate: true });
+    };
+
     els.mcpBrowseFolderBtn.onclick = async () => {
       try {
         const res = await fetch("/proxy/pick-folder", {
@@ -5303,7 +5316,7 @@
         if (res.ok && data.ok && data.path) {
           els.mcpBridgeFolderInput.value = data.path;
           state.safeFolder = data.path;
-          saveState();
+          saveState({ immediate: true });
         }
       } catch {}
     };
@@ -5315,7 +5328,7 @@
         if (res.ok && data.ok && data.path) {
           els.mcpBridgeFolderInput.value = data.path;
           state.safeFolder = data.path;
-          saveState();
+          saveState({ immediate: true });
         }
       } catch {}
     };
