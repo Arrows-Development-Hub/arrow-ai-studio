@@ -29,6 +29,7 @@ ENV_PATH = _APP_DIR / ".env"
 LOG_DIR = _APP_DIR / "logs"
 LOG_FILE = LOG_DIR / "arrow_studio.log"
 PORT = 8000
+APP_VERSION = "1.0.4"
 DB_LOCK = threading.Lock()
 ENV_LOCK = threading.Lock()
 
@@ -1258,6 +1259,9 @@ class ChatProxyHandler(BaseHTTPRequestHandler):
         if path.startswith("/proxy/") and not self._is_allowed_origin():
             self._send_json(403, {"ok": False, "error": "Blocked cross-origin request"})
             return
+        if path == "/proxy/health":
+            self._send_json(200, {"ok": True, "version": APP_VERSION, "dataDir": str(_APP_DIR)})
+            return
         if path == "/proxy/storage/load":
             data = storage_load()
             self._send_json(200, {"ok": True, "hasData": bool(data), "state": data, "dbFile": DB_PATH.name})
@@ -1573,7 +1577,22 @@ def main(argv: list[str] | None = None) -> int:
         already_up = False
 
     if already_up:
-        print(f"Arrow AI Studio already running at {url}")
+        running_ver = None
+        try:
+            r = requests.get(f"{url}/proxy/health", timeout=0.8)
+            if r.ok:
+                running_ver = str(r.json().get("version") or "").strip() or None
+        except Exception:
+            running_ver = None
+        if running_ver != APP_VERSION:
+            found_label = f"v{running_ver}" if running_ver else "older/unknown version"
+            print(
+                f"WARNING: Arrow AI Studio ({found_label}) is already running at {url}. "
+                f"Close the old process/window to run v{APP_VERSION}.",
+                flush=True,
+            )
+        else:
+            print(f"Arrow AI Studio v{APP_VERSION} already running at {url}", flush=True)
         if cli_args.open:
             webbrowser.open(url)
         return 0
@@ -1585,8 +1604,8 @@ def main(argv: list[str] | None = None) -> int:
         if cli_args.open:
             webbrowser.open(url)
         return 0
-    print(f"Chat UI running at {url} (data: {_APP_DIR}, logs: {LOG_FILE})", flush=True)
-    LOG.info("Arrow AI Studio server started at %s (data dir: %s)", url, _APP_DIR)
+    print(f"Arrow AI Studio v{APP_VERSION} running at {url} (data: {_APP_DIR}, logs: {LOG_FILE})", flush=True)
+    LOG.info("Arrow AI Studio v%s server started at %s (data dir: %s)", APP_VERSION, url, _APP_DIR)
     if cli_args.open:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:

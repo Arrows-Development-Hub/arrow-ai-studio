@@ -1291,6 +1291,7 @@
           </div>
           <input id="importBackupInput" class="hidden" type="file" accept=".json" />
         </div>
+        <span id="appVersionBadge" style="font-size:11px;color:var(--muted);padding:0 4px;" title="Arrow AI Studio version"></span>
         <button id="themeBtn" class="btn-ghost" type="button" title="Toggle Light / Dark theme">☀</button>
         <button id="logsBtn" class="btn-ghost" type="button" title="View recent server logs">Logs</button>
         <button id="clearBtn" class="btn-ghost" type="button">Clear</button>
@@ -3893,49 +3894,76 @@
       const ctrl1 = new AbortController();
       setCtrl(ctrl1);
       const signal = ctrl1.signal;
-      if (useAgent) {
-        const res = await fetch("/proxy/agent/start", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-          signal,
-        });
-        data = await safeReadJson(res);
-        if (!res.ok || !data.ok) throw makeApiError(res, data, "Agent start failed");
-
-        while (data.status === "needs_approval") {
-          setSid(data.sessionId || "");
-          const approved = await promptAgentApproval(thinkingBubble, data.pendingTool, data.steps);
-          if (isStopped()) {
-            await fetch("/proxy/agent/cancel", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ sessionId: data.sessionId }),
-            }).catch(() => {});
-            setSid("");
-            throw new Error("Stopped by user");
-          }
-          const ctrl2 = new AbortController();
-          setCtrl(ctrl2);
-          const res2 = await fetch("/proxy/agent/resume", {
+      const waitLabel = useAgent ? "Agent running tools" : "Waiting for reply";
+      const providerLabel = [payload.provider || "ai", payload.model || ""].filter(Boolean).join(" / ");
+      const waitStartedAt = performance.now();
+      let waitTimer = null;
+      const renderWaitStatus = () => {
+        if (!thinkingBubble) return;
+        const sec = Math.max(0, Math.floor((performance.now() - waitStartedAt) / 1000));
+        thinkingBubble.innerHTML = `<p style="color:var(--muted);">${escapeHtml(waitLabel)} (${escapeHtml(providerLabel)}) — ${sec}s...</p>`;
+      };
+      const startWaitTimer = () => {
+        if (!thinkingBubble || waitTimer) return;
+        renderWaitStatus();
+        waitTimer = setInterval(renderWaitStatus, 1000);
+      };
+      const stopWaitTimer = () => {
+        if (waitTimer) {
+          clearInterval(waitTimer);
+          waitTimer = null;
+        }
+      };
+      try {
+        startWaitTimer();
+        if (useAgent) {
+          const res = await fetch("/proxy/agent/start", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ sessionId: data.sessionId, approved }),
-            signal: ctrl2.signal,
+            body: JSON.stringify(payload),
+            signal,
           });
-          setSid("");
-          data = await safeReadJson(res2);
-          if (!res2.ok || !data.ok) throw makeApiError(res2, data, "Agent resume failed");
+          data = await safeReadJson(res);
+          if (!res.ok || !data.ok) throw makeApiError(res, data, "Agent start failed");
+
+          while (data.status === "needs_approval") {
+            stopWaitTimer();
+            setSid(data.sessionId || "");
+            const approved = await promptAgentApproval(thinkingBubble, data.pendingTool, data.steps);
+            if (isStopped()) {
+              await fetch("/proxy/agent/cancel", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ sessionId: data.sessionId }),
+              }).catch(() => {});
+              setSid("");
+              throw new Error("Stopped by user");
+            }
+            const ctrl2 = new AbortController();
+            setCtrl(ctrl2);
+            startWaitTimer();
+            const res2 = await fetch("/proxy/agent/resume", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ sessionId: data.sessionId, approved }),
+              signal: ctrl2.signal,
+            });
+            setSid("");
+            data = await safeReadJson(res2);
+            if (!res2.ok || !data.ok) throw makeApiError(res2, data, "Agent resume failed");
+          }
+        } else {
+          const res = await fetch("/proxy/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+            signal,
+          });
+          data = await safeReadJson(res);
+          if (!res.ok || !data.ok) throw makeApiError(res, data, "Request failed");
         }
-      } else {
-        const res = await fetch("/proxy/ask", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-          signal,
-        });
-        data = await safeReadJson(res);
-        if (!res.ok || !data.ok) throw makeApiError(res, data, "Request failed");
+      } finally {
+        stopWaitTimer();
       }
 
       if (typeof data.usedKeyIndex === "number") {
@@ -5357,6 +5385,13 @@
     syncAppModeUI();
     initStorageAndEnvKeys().then(() => autoFetchIfReady(state.provider));
     refreshMcpBridgeStatus();
+    fetch("/proxy/health").then((r) => r.json()).then((d) => {
+      const badge = document.getElementById("appVersionBadge");
+      if (badge && d && d.version) {
+        badge.textContent = `v${d.version}`;
+        badge.title = d.dataDir ? `Version ${d.version}\nData: ${d.dataDir}` : `Version ${d.version}`;
+      }
+    }).catch(() => {});
   </script>
 </body>
 </html>
