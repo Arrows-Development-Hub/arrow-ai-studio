@@ -22,7 +22,7 @@ import web_mcp_app
 atexit.register(web_mcp_app.stop_bridge)
 
 _RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-_APP_DIR = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+_APP_DIR = agent_test.get_app_data_dir()
 HTML_PATH = _RESOURCE_DIR / "chat.html"
 DB_PATH = _APP_DIR / "arrow_studio.db"
 ENV_PATH = _APP_DIR / ".env"
@@ -1585,8 +1585,8 @@ def main(argv: list[str] | None = None) -> int:
         if cli_args.open:
             webbrowser.open(url)
         return 0
-    print(f"Chat UI running at {url} (logs: {LOG_FILE})", flush=True)
-    LOG.info("Arrow AI Studio server started at %s", url)
+    print(f"Chat UI running at {url} (data: {_APP_DIR}, logs: {LOG_FILE})", flush=True)
+    LOG.info("Arrow AI Studio server started at %s (data dir: %s)", url, _APP_DIR)
     if cli_args.open:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:

@@ -23,7 +23,26 @@ import zipfile
 import zlib
 import requests
 
-WORKSPACE = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+def get_app_data_dir() -> Path:
+    """Return the project dir when running from source, or OS-standard app data dir when frozen."""
+    if not getattr(sys, "frozen", False):
+        return Path(__file__).resolve().parent
+    if sys.platform == "win32":
+        base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+        app_dir = base / "ArrowAIStudio"
+    elif sys.platform == "darwin":
+        app_dir = Path.home() / "Library" / "Application Support" / "ArrowAIStudio"
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME") or (Path.home() / ".local" / "share"))
+        app_dir = base / "arrow-ai-studio"
+    try:
+        app_dir.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+    return app_dir
+
+
+WORKSPACE = get_app_data_dir()
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 MUTATING_TOOLS = {"write_file", "edit_file", "run_command", "manage_task"}
 NET_TOOLS = {"web_search", "web_fetch"}
