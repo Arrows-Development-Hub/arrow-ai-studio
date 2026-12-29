@@ -1291,7 +1291,7 @@
           </div>
           <input id="importBackupInput" class="hidden" type="file" accept=".json" />
         </div>
-        <span id="appVersionBadge" style="font-size:11px;color:var(--muted);padding:0 4px;" title="Arrow AI Studio version"></span>
+        <button id="appVersionBadge" class="btn-ghost" type="button" style="font-size:11px;color:var(--muted);padding:4px 7px;" title="About Arrow AI Studio"></button>
         <button id="themeBtn" class="btn-ghost" type="button" title="Toggle Light / Dark theme">☀</button>
         <button id="logsBtn" class="btn-ghost" type="button" title="View recent server logs">Logs</button>
         <button id="clearBtn" class="btn-ghost" type="button">Clear</button>
@@ -1583,6 +1583,37 @@
       </div>
       <div style="padding:14px;overflow:auto;max-height:68vh;">
         <pre id="logsContent" style="margin:0;white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.45;color:var(--text);font-family:ui-monospace,Consolas,monospace;">Loading logs...</pre>
+      </div>
+    </div>
+  </div>
+
+  <div id="aboutModal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="modal-head">
+        <div class="modal-title">
+          <span>About Arrow AI Studio</span>
+          <span id="aboutVersionBadge" class="provider-tag">v1.0.11</span>
+        </div>
+        <button id="closeAboutBtn" class="btn-ghost" type="button">✕</button>
+      </div>
+      <div style="padding:18px 20px;display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.55;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <img src="/favicon.ico" alt="Arrow AI Studio" style="width:42px;height:42px;border-radius:10px;" />
+          <div>
+            <div style="font-weight:700;font-size:15px;">Arrow AI Studio</div>
+            <div style="color:var(--muted);font-size:12px;">by <strong style="color:var(--text);">Arrow's Development Hub</strong></div>
+          </div>
+        </div>
+        <p style="margin:0;color:var(--muted);font-size:12.5px;">
+          Local-first AI studio combining a Web MCP Bridge (Gemini / Claude / ChatGPT Web), Multi-Model Open Board, and 1:1 Streaming Chat.
+        </p>
+        <div style="background:var(--panel-2);border:1px solid var(--border);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:12px;">
+          <div><span style="color:var(--muted);">Publisher:</span> <strong>Arrow's Development Hub</strong></div>
+          <div><span style="color:var(--muted);">License:</span> MIT License</div>
+          <div><span style="color:var(--muted);">Repository:</span> <a href="https://github.com/SHAYAK-ARROW/arrow-ai-studio" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none;">github.com/SHAYAK-ARROW/arrow-ai-studio</a></div>
+          <div><span style="color:var(--muted);">Releases:</span> <a href="https://github.com/SHAYAK-ARROW/arrow-ai-studio/releases/latest" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:none;">Latest Download</a></div>
+          <div><span style="color:var(--muted);">Data Dir:</span> <code id="aboutDataDir" style="font-size:11px;">(loading...)</code></div>
+        </div>
       </div>
     </div>
   </div>
@@ -5385,12 +5416,24 @@
     syncAppModeUI();
     initStorageAndEnvKeys().then(() => autoFetchIfReady(state.provider));
     refreshMcpBridgeStatus();
+    const aboutModal = document.getElementById("aboutModal");
+    const appVersionBadge = document.getElementById("appVersionBadge");
+    const aboutVersionBadge = document.getElementById("aboutVersionBadge");
+    const aboutDataDir = document.getElementById("aboutDataDir");
+    const closeAboutBtn = document.getElementById("closeAboutBtn");
+    if (appVersionBadge && aboutModal) appVersionBadge.onclick = () => aboutModal.classList.remove("hidden");
+    if (closeAboutBtn && aboutModal) closeAboutBtn.onclick = () => aboutModal.classList.add("hidden");
+    if (aboutModal) aboutModal.onclick = (e) => { if (e.target === aboutModal) aboutModal.classList.add("hidden"); };
+
     fetch("/proxy/health").then((r) => r.json()).then((d) => {
-      const badge = document.getElementById("appVersionBadge");
-      if (badge && d && d.version) {
-        badge.textContent = `v${d.version}`;
-        badge.title = d.dataDir ? `Version ${d.version}\nData: ${d.dataDir}` : `Version ${d.version}`;
+      if (d && d.version) {
+        if (appVersionBadge) {
+          appVersionBadge.textContent = `v${d.version}`;
+          appVersionBadge.title = `About Arrow AI Studio (v${d.version})`;
+        }
+        if (aboutVersionBadge) aboutVersionBadge.textContent = `v${d.version}`;
       }
+      if (aboutDataDir && d && d.dataDir) aboutDataDir.textContent = d.dataDir;
     }).catch(() => {});
   </script>
 </body>
