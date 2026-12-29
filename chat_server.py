@@ -30,7 +30,7 @@ ENV_PATH = _APP_DIR / ".env"
 LOG_DIR = _APP_DIR / "logs"
 LOG_FILE = LOG_DIR / "arrow_studio.log"
 PORT = 8000
-APP_VERSION = "1.0.11"
+APP_VERSION = "1.0.12"
 DB_LOCK = threading.Lock()
 ENV_LOCK = threading.Lock()
 
@@ -1030,26 +1030,59 @@ def resume_agent_session(body: dict) -> dict:
 
 
 def _pick_folder_windows(initial_dir: str = "") -> str:
-    """Open the native Windows folder picker dialog cleanly in an isolated STA process."""
+    """Open a native folder picker dialog on Windows, Linux, or macOS."""
     init = (initial_dir or str(agent_test.WORKSPACE)).strip()
-    tk_script = (
-        "import sys, tkinter as tk; from tkinter import filedialog; "
-        "r = tk.Tk(); r.withdraw(); r.attributes('-topmost', True); "
-        "p = filedialog.askdirectory(initialdir=sys.argv[1], title='Select Safe Workspace / Sandbox Folder'); "
-        "r.destroy(); print(p or '')"
-    )
-    proc = subprocess.run([sys.executable, "-c", tk_script, init], capture_output=True, text=True, timeout=120)
-    if proc.returncode == 0:
-        return proc.stdout.strip()
-    ps_script = (
-        "Add-Type -AssemblyName System.Windows.Forms; "
-        "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
-        "$d.Description = 'Select Safe Workspace / Sandbox Folder'; "
-        f"$d.SelectedPath = '{init.replace(chr(39), chr(39)*2)}'; "
-        "if ($d.ShowDialog() -eq 'OK') { Write-Output $d.SelectedPath }"
-    )
-    proc2 = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps_script], capture_output=True, text=True, timeout=120)
-    return proc2.stdout.strip() if proc2.returncode == 0 else ""
+    try:
+        if sys.platform == "win32":
+            # Avoid [sys.executable, "-c"] when frozen (PyInstaller .exe does not accept -c).
+            if not getattr(sys, "frozen", False):
+                tk_script = (
+                    "import sys, tkinter as tk; from tkinter import filedialog; "
+                    "r = tk.Tk(); r.withdraw(); r.attributes('-topmost', True); "
+                    "p = filedialog.askdirectory(initialdir=sys.argv[1], title='Select Safe Workspace / Sandbox Folder'); "
+                    "r.destroy(); print(p or '')"
+                )
+                proc = subprocess.run([sys.executable, "-c", tk_script, init], capture_output=True, text=True, timeout=120)
+                if proc.returncode == 0 and proc.stdout.strip():
+                    return proc.stdout.strip()
+            ps_script = (
+                "Add-Type -AssemblyName System.Windows.Forms; "
+                "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
+                "$d.Description = 'Select Safe Workspace / Sandbox Folder'; "
+                "$d.ShowNewFolderButton = $true; "
+                f"$d.SelectedPath = '{init.replace(chr(39), chr(39)*2)}'; "
+                "if ($d.ShowDialog() -eq 'OK') { Write-Output $d.SelectedPath }"
+            )
+            proc2 = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps_script], capture_output=True, text=True, timeout=120)
+            return proc2.stdout.strip() if proc2.returncode == 0 else ""
+        if sys.platform == "darwin":
+            script = f'POSIX path of (choose folder with prompt "Select Safe Workspace / Sandbox Folder" default location POSIX file "{init.replace(chr(34), chr(92)+chr(34))}")'
+            proc = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=120)
+            return proc.stdout.strip() if proc.returncode == 0 else ""
+        # Linux / BSD: zenity -> kdialog -> tkinter (when not frozen)
+        for cmd in (
+            ["zenity", "--file-selection", "--directory", f"--filename={init.rstrip('/')}/", "--title=Select Safe Workspace / Sandbox Folder"],
+            ["kdialog", "--getexistingdirectory", init, "--title", "Select Safe Workspace / Sandbox Folder"],
+        ):
+            try:
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+                if proc.returncode == 0 and proc.stdout.strip():
+                    return proc.stdout.strip()
+            except FileNotFoundError:
+                continue
+        if not getattr(sys, "frozen", False):
+            tk_script = (
+                "import sys, tkinter as tk; from tkinter import filedialog; "
+                "r = tk.Tk(); r.withdraw(); "
+                "p = filedialog.askdirectory(initialdir=sys.argv[1], title='Select Safe Workspace / Sandbox Folder'); "
+                "r.destroy(); print(p or '')"
+            )
+            proc = subprocess.run([sys.executable, "-c", tk_script, init], capture_output=True, text=True, timeout=120)
+            if proc.returncode == 0:
+                return proc.stdout.strip()
+    except Exception:
+        pass
+    return ""
 
 
 _SECRET_REDACT_RE = re.compile(r"\b(AIza[0-9A-Za-z\-_]{16,}|sk-[0-9A-Za-z\-_]{16,}|gsk_[0-9A-Za-z\-_]{16,}|hf_[0-9A-Za-z\-_]{16,})\b")

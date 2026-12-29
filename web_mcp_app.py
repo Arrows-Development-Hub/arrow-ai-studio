@@ -101,7 +101,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       <div class="row">
         <label class="lbl" for="folderInput">Safe Folder</label>
         <input id="folderInput" type="text" placeholder="Path to allowed folder (defaults to ./sandbox)" />
-        <button id="browseBtn" type="button">Browse (Windows)</button>
+        <button id="browseBtn" type="button">Browse...</button>
         <button id="sandboxBtn" type="button">./sandbox</button>
       </div>
       <div class="row">
@@ -284,17 +284,37 @@ DASHBOARD_HTML = """<!DOCTYPE html>
 
 
 def _pick_folder_windows(initial_dir: str = "") -> str:
-    init_js = json.dumps(initial_dir or str(agent_test.WORKSPACE))
-    ps_script = (
-        "Add-Type -AssemblyName System.Windows.Forms; "
-        "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
-        "$d.Description = 'Select Safe Folder for Web MCP Bridge'; "
-        "$d.ShowNewFolderButton = $true; "
-        f"$p = {init_js}; if ($p -and (Test-Path $p)) {{ $d.SelectedPath = $p }}; "
-        "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.SelectedPath }"
-    )
-    proc = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps_script], capture_output=True, text=True, timeout=120)
-    return proc.stdout.strip() if proc.returncode == 0 else ""
+    init = (initial_dir or str(agent_test.WORKSPACE)).strip()
+    try:
+        if sys.platform == "win32":
+            init_js = json.dumps(init)
+            ps_script = (
+                "Add-Type -AssemblyName System.Windows.Forms; "
+                "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
+                "$d.Description = 'Select Safe Folder for Web MCP Bridge'; "
+                "$d.ShowNewFolderButton = $true; "
+                f"$p = {init_js}; if ($p -and (Test-Path $p)) {{ $d.SelectedPath = $p }}; "
+                "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.SelectedPath }"
+            )
+            proc = subprocess.run(["powershell", "-NoProfile", "-STA", "-Command", ps_script], capture_output=True, text=True, timeout=120)
+            return proc.stdout.strip() if proc.returncode == 0 else ""
+        if sys.platform == "darwin":
+            script = f'POSIX path of (choose folder with prompt "Select Safe Folder for Web MCP Bridge" default location POSIX file "{init.replace(chr(34), chr(92)+chr(34))}")'
+            proc = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, timeout=120)
+            return proc.stdout.strip() if proc.returncode == 0 else ""
+        for cmd in (
+            ["zenity", "--file-selection", "--directory", f"--filename={init.rstrip('/')}/", "--title=Select Safe Folder for Web MCP Bridge"],
+            ["kdialog", "--getexistingdirectory", init, "--title", "Select Safe Folder for Web MCP Bridge"],
+        ):
+            try:
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+                if proc.returncode == 0 and proc.stdout.strip():
+                    return proc.stdout.strip()
+            except FileNotFoundError:
+                continue
+    except Exception:
+        pass
+    return ""
 
 
 def _kill_proc_tree(proc: subprocess.Popen | None) -> None:
@@ -324,8 +344,11 @@ atexit.register(stop_bridge)
 
 
 def _find_free_port(preferred: int = MCP_PORT, tries: int = 20) -> int:
-    """Return preferred loopback port if free, otherwise the next available port."""
-    for port in range(preferred, preferred + tries):
+    """Return preferred loopback port if free, otherwise a free port avoiding APP_PORT (8002)."""
+    candidates = [preferred] + [8010 + i for i in range(tries)]
+    for port in candidates:
+        if port == APP_PORT:
+            continue
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             try:
                 s.bind(("127.0.0.1", port))
@@ -366,6 +389,7 @@ def get_status() -> dict:
             "folder": state.get("folder") or saved.get("folder") or str((agent_test.WORKSPACE / "sandbox").resolve()),
             "allowConsole": bool(state.get("allowConsole", saved.get("allowConsole", False))),
             "allowBrowser": bool(state.get("allowBrowser", saved.get("allowBrowser", False))),
+            "playwrightAvailable": browser_mcp_helper.is_playwright_available(),
             "savedSettings": {
                 "folder": str(saved.get("folder") or (agent_test.WORKSPACE / "sandbox").resolve()),
                 "tunnelMode": str(saved.get("tunnelMode") or "auto"),
@@ -392,6 +416,8 @@ def start_bridge(body: dict) -> dict:
     allow_console = bool(body.get("allowConsole", False))
     allow_browser = bool(body.get("allowBrowser", False))
     if allow_browser and not browser_mcp_helper.is_playwright_available():
+        if getattr(sys, "frozen", False):
+            raise RuntimeError("Browser tools (Playwright) are not bundled in the pre-built app. Uncheck 'Allow Browser' or run from source with Playwright installed.")
         raise RuntimeError("Playwright is not installed (run: pip install playwright && playwright install chromium).")
     tunnel_mode = str(body.get("tunnelMode") or "auto").strip().lower()
     if tunnel_mode not in ("auto", "cloudflared", "ngrok", "pinggy", "none"):
