@@ -53,9 +53,12 @@ flowchart LR
 
 Download the latest single-file build for your OS from **[GitHub Releases](https://github.com/SHAYAK-ARROW/arrow-ai-studio/releases/latest)**:
 
-- **Windows:** [arrow-ai-studio-windows.exe](https://github.com/SHAYAK-ARROW/arrow-ai-studio/releases/latest/download/arrow-ai-studio-windows.exe)
+- **Windows Installer (Recommended):** [ArrowAIStudio-Setup.exe](https://github.com/SHAYAK-ARROW/arrow-ai-studio/releases/latest/download/ArrowAIStudio-Setup.exe) (no admin required, adds Start Menu shortcut & uninstaller)
+- **Windows Portable:** [arrow-ai-studio-windows.exe](https://github.com/SHAYAK-ARROW/arrow-ai-studio/releases/latest/download/arrow-ai-studio-windows.exe)
 - **Linux:** [arrow-ai-studio-linux](https://github.com/SHAYAK-ARROW/arrow-ai-studio/releases/latest/download/arrow-ai-studio-linux) (`chmod +x arrow-ai-studio-linux && ./arrow-ai-studio-linux`)
 - **macOS:** [arrow-ai-studio-macos](https://github.com/SHAYAK-ARROW/arrow-ai-studio/releases/latest/download/arrow-ai-studio-macos) (`chmod +x arrow-ai-studio-macos && ./arrow-ai-studio-macos`)
+
+> **Data Location (Pre-built Binaries):** Your chats (`arrow_studio.db`), API keys (`.env`), and logs are stored in your OS App Data folder (`%LOCALAPPDATA%\ArrowAIStudio\` on Windows, `~/Library/Application Support/ArrowAIStudio/` on macOS, `~/.local/share/arrow-ai-studio/` on Linux), so updates preserve your data and nothing is dumped into `Downloads/`.
 
 > **Note:** Binaries are built automatically via GitHub Actions and are unsigned, so Windows Defender / macOS Gatekeeper may show a warning on first launch. You can always run from source below.
 
