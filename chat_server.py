@@ -29,7 +29,7 @@ ENV_PATH = _APP_DIR / ".env"
 LOG_DIR = _APP_DIR / "logs"
 LOG_FILE = LOG_DIR / "arrow_studio.log"
 PORT = 8000
-APP_VERSION = "1.0.6"
+APP_VERSION = "1.0.7"
 DB_LOCK = threading.Lock()
 ENV_LOCK = threading.Lock()
 
@@ -1093,8 +1093,12 @@ def _stream_gemini_sse(api_key: str, model: str, system_prompt: str, messages: l
     with requests.post(url, headers=headers, json=payload, stream=True, timeout=(15, 180)) as r:
         if not r.ok:
             raise _make_api_error(r)
-        for raw in r.iter_lines(decode_unicode=True):
-            if not raw or not raw.startswith("data:"):
+        r.encoding = "utf-8"
+        for raw_bytes in r.iter_lines(decode_unicode=False):
+            if not raw_bytes:
+                continue
+            raw = raw_bytes.decode("utf-8", errors="replace")
+            if not raw.startswith("data:"):
                 continue
             chunk_str = raw[5:].strip()
             if not chunk_str or chunk_str == "[DONE]":
@@ -1127,8 +1131,12 @@ def _stream_openai_sse(base_url: str, api_key: str, model: str, system_prompt: s
     with requests.post(f"{base_url}/chat/completions", headers=headers, json=payload, stream=True, timeout=(15, 180)) as r:
         if not r.ok:
             raise _make_api_error(r)
-        for raw in r.iter_lines(decode_unicode=True):
-            if not raw or not raw.startswith("data:"):
+        r.encoding = "utf-8"
+        for raw_bytes in r.iter_lines(decode_unicode=False):
+            if not raw_bytes:
+                continue
+            raw = raw_bytes.decode("utf-8", errors="replace")
+            if not raw.startswith("data:"):
                 continue
             chunk_str = raw[5:].strip()
             if not chunk_str or chunk_str == "[DONE]":

@@ -52,7 +52,12 @@ jobs:
       - name: Build single-file executable
         shell: bash
         run: |
+          ICON_ARGS=()
+          if [ "${{ matrix.os_label }}" = "windows" ] && [ -f "installer/arrow_ai_studio.ico" ]; then
+            ICON_ARGS=(--icon "installer/arrow_ai_studio.ico")
+          fi
           pyinstaller --onefile --clean --name arrow-ai-studio \
+            "${ICON_ARGS[@]}" \
             --add-data "chat.html${{ matrix.sep }}." \
             --add-data "llms.txt${{ matrix.sep }}." \
             --hidden-import chat_server \
