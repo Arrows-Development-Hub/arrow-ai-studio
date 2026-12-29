@@ -47,5 +47,6 @@ python -u web_mcp_app.py --open
 - **Permanent ngrok URL (Free)**: Create a free account at `https://dashboard.ngrok.com/`, copy your Authtoken, claim 1 free Static Domain under *Domains*, paste both in the **Web MCP** tab, and click **Start Bridge**.
 - **Optional Playwright Browser Tools**: `pip install playwright && playwright install chromium`.
 
-## License
-MIT (`LICENSE`)
+## Publisher & License
+- **Publisher:** Arrow's Development Hub
+- **License:** MIT (`LICENSE`)

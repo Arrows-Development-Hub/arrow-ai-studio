@@ -97,4 +97,4 @@ playwright install chromium
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE). Built by **Arrow's Development Hub**.
