@@ -79,6 +79,24 @@ jobs:
           name: ${{ matrix.asset_name }}
           path: dist/${{ matrix.asset_name }}
 
+      - name: Build Windows Installer (Inno Setup)
+        if: matrix.os_label == 'windows'
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          $ver = if ($env:GITHUB_REF_NAME -match '^v(.+)$') { $matches[1] } else { "1.0.5" }
+          & $iscc "/DMyAppVersion=$ver" "installer\arrow_ai_studio.iss"
+
+      - name: Upload Windows Installer artifact
+        if: matrix.os_label == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArrowAIStudio-Setup.exe
+          path: dist/ArrowAIStudio-Setup.exe
+
   release:
     name: Publish GitHub Release
     needs: build
