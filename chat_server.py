@@ -2,6 +2,7 @@ import argparse
 import atexit
 import json
 import logging
+import os
 from logging.handlers import RotatingFileHandler
 import re
 import socket
@@ -29,7 +30,7 @@ ENV_PATH = _APP_DIR / ".env"
 LOG_DIR = _APP_DIR / "logs"
 LOG_FILE = LOG_DIR / "arrow_studio.log"
 PORT = 8000
-APP_VERSION = "1.0.8"
+APP_VERSION = "1.0.9"
 DB_LOCK = threading.Lock()
 ENV_LOCK = threading.Lock()
 
@@ -1583,10 +1584,96 @@ class ChatProxyHandler(BaseHTTPRequestHandler):
             self._send_json(http_code, {"ok": False, "error": err_msg, "errorType": err_type, "statusCode": http_code})
 
 
+def _find_icon_path() -> Path | None:
+    """Locate bundled app icon for favicon and system tray."""
+    for candidate in (
+        _RESOURCE_DIR / "arrow_ai_studio.ico",
+        _RESOURCE_DIR / "installer" / "arrow_ai_studio.ico",
+        _RESOURCE_DIR / "arrow_ai_studio.png",
+        _RESOURCE_DIR / "installer" / "arrow_ai_studio.png",
+    ):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _open_path_in_os(target: Path) -> None:
+    """Open a file or directory using the OS file manager."""
+    try:
+        if sys.platform == "win32":
+            os.startfile(str(target))  # type: ignore[attr-defined]
+        elif sys.platform == "darwin":
+            subprocess.Popen(["open", str(target)])
+        else:
+            subprocess.Popen(["xdg-open", str(target)])
+    except Exception as exc:
+        LOG.warning("Failed to open path %s: %s", target, exc)
+
+
+def _run_with_tray(srv: ThreadingHTTPServer, url: str) -> bool:
+    """Run server with a system tray icon (Open, Data Folder, Logs, Quit). Returns False if unavailable."""
+    try:
+        import pystray
+        from PIL import Image
+    except Exception:
+        return False
+
+    ico_path = _find_icon_path()
+    if ico_path is None:
+        return False
+    try:
+        image = Image.open(ico_path)
+    except Exception:
+        return False
+
+    server_thread = threading.Thread(target=srv.serve_forever, daemon=True)
+    server_thread.start()
+
+    def on_open(_icon=None, _item=None):
+        webbrowser.open(url)
+
+    def on_data_dir(_icon=None, _item=None):
+        _open_path_in_os(_APP_DIR)
+
+    def on_logs(_icon=None, _item=None):
+        target = LOG_FILE if LOG_FILE.is_file() else LOG_DIR
+        _open_path_in_os(target)
+
+    def on_quit(icon, _item=None):
+        try:
+            web_mcp_app.stop_bridge()
+        except Exception:
+            pass
+        threading.Thread(target=srv.shutdown, daemon=True).start()
+        icon.stop()
+
+    menu = pystray.Menu(
+        pystray.MenuItem("Open Arrow AI Studio", on_open, default=True),
+        pystray.MenuItem("Open Data Folder", on_data_dir),
+        pystray.MenuItem("Open Logs", on_logs),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Quit", on_quit),
+    )
+    tray = pystray.Icon("ArrowAIStudio", image, f"Arrow AI Studio v{APP_VERSION}", menu)
+    try:
+        tray.run()
+        return True
+    except Exception as exc:
+        LOG.warning("System tray failed, falling back to headless server: %s", exc)
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
+    # PyInstaller --noconsole on Windows sets stdout/stderr to None; redirect safely so prints/logs never crash.
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
     parser = argparse.ArgumentParser(description="Arrow AI Studio Server")
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--open", action="store_true", help="Open Arrow AI Studio in default browser")
+    parser.add_argument("--no-tray", action="store_true", help="Disable system tray icon")
     cli_args = parser.parse_args(argv)
     url = f"http://127.0.0.1:{cli_args.port}"
     already_up = False
@@ -1628,6 +1715,13 @@ def main(argv: list[str] | None = None) -> int:
     LOG.info("Arrow AI Studio v%s server started at %s (data dir: %s)", APP_VERSION, url, _APP_DIR)
     if cli_args.open:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
+    use_tray = (
+        not cli_args.no_tray
+        and getattr(sys, "frozen", False)
+        and sys.platform in ("win32", "darwin")
+    )
+    if use_tray and _run_with_tray(srv, url):
+        return 0
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

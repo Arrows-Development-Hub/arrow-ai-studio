@@ -3,5 +3,7 @@ mcp>=1.6.0,<2
 pydantic>=2.0.0
 starlette>=0.38.0
 uvicorn>=0.30.0
+pystray>=0.19.5; sys_platform == "win32" or sys_platform == "darwin"
+Pillow>=10.0.0; sys_platform == "win32" or sys_platform == "darwin"
 # Optional for browser automation in Web MCP:
 # playwright>=1.45.0

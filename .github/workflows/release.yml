@@ -53,9 +53,14 @@ jobs:
         shell: bash
         run: |
           ICON_ARGS=()
-          if [ "${{ matrix.os_label }}" = "windows" ] && [ -f "installer/arrow_ai_studio.ico" ]; then
-            ICON_ARGS=(--icon "installer/arrow_ai_studio.ico")
+          EXTRA_ARGS=()
+          if [ "${{ matrix.os_label }}" = "windows" ]; then
+            EXTRA_ARGS=(--noconsole --hidden-import pystray --hidden-import pystray._win32 --hidden-import PIL.Image --hidden-import PIL.IcoImagePlugin)
+            if [ -f "installer/arrow_ai_studio.ico" ]; then
+              ICON_ARGS=(--icon "installer/arrow_ai_studio.ico")
+            fi
           elif [ "${{ matrix.os_label }}" = "macos" ] && [ -f "installer/arrow_ai_studio.png" ]; then
+            EXTRA_ARGS=(--hidden-import pystray --hidden-import pystray._darwin --hidden-import PIL.Image --hidden-import PIL.PngImagePlugin)
             mkdir -p build/arrow_ai_studio.iconset
             for sz in 16 32 128 256 512; do
               sips -z $sz $sz installer/arrow_ai_studio.png --out "build/arrow_ai_studio.iconset/icon_${sz}x${sz}.png" >/dev/null
@@ -68,6 +73,7 @@ jobs:
             ICON_ARGS=(--icon "build/arrow_ai_studio.icns")
           fi
           pyinstaller --onefile --clean --name arrow-ai-studio \
+            "${EXTRA_ARGS[@]}" \
             "${ICON_ARGS[@]}" \
             --add-data "chat.html${{ matrix.sep }}." \
             --add-data "llms.txt${{ matrix.sep }}." \
