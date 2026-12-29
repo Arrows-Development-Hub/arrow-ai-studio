@@ -90,6 +90,30 @@ jobs:
         run: |
           mv "dist/${{ matrix.src_name }}" "dist/${{ matrix.asset_name }}"
 
+      - name: Smoke test built binary
+        shell: bash
+        run: |
+          BIN="dist/${{ matrix.asset_name }}"
+          chmod +x "$BIN" || true
+          "$BIN" --port 8096 > smoke.log 2>&1 &
+          PID=$!
+          OK=0
+          for i in $(seq 1 30); do
+            if python -c "import urllib.request, json; d=json.loads(urllib.request.urlopen('http://127.0.0.1:8096/proxy/health', timeout=2).read()); assert d.get('ok') is True; print('HEALTH OK:', d)" 2>/dev/null; then
+              OK=1
+              break
+            fi
+            sleep 0.5
+          done
+          kill "$PID" 2>/dev/null || true
+          wait "$PID" 2>/dev/null || true
+          if [ "$OK" -ne 1 ]; then
+            echo "Built binary smoke test failed!"
+            cat smoke.log || true
+            exit 1
+          fi
+          rm -f smoke.log
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
