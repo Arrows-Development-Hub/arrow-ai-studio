@@ -493,7 +493,9 @@ def tool_search_text(query: str, path: str = ".", root: Path = WORKSPACE) -> dic
 
 
 class _TextExtractor(HTMLParser):
-    """Extract readable plain text from HTML while ignoring script/style tags."""
+    """Extract readable plain text from HTML while ignoring scripts, styles, and layout boilerplate."""
+
+    _SKIP_TAGS = {"script", "style", "noscript", "nav", "header", "footer", "svg", "aside"}
 
     def __init__(self):
         super().__init__()
@@ -501,11 +503,11 @@ class _TextExtractor(HTMLParser):
         self._parts = []
 
     def handle_starttag(self, tag, attrs):
-        if tag in ("script", "style", "noscript"):
+        if tag in self._SKIP_TAGS:
             self._skip += 1
 
     def handle_endtag(self, tag):
-        if tag in ("script", "style", "noscript") and self._skip > 0:
+        if tag in self._SKIP_TAGS and self._skip > 0:
             self._skip -= 1
 
     def handle_data(self, data):
